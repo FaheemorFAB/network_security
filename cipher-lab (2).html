@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIPHER LAB — Classical Cryptography</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=VT323&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#03050a;
+  --bg2:#07100d;
+  --surface:#0a1a14;
+  --surface2:#0d2018;
+  --green:#00ff88;
+  --green2:#00cc66;
+  --green3:#005533;
+  --green4:#003322;
+  --amber:#ffcc00;
+  --amber2:#cc9900;
+  --red:#ff3344;
+  --dim:#1a3028;
+  --text:#b0ffd4;
+  --text2:#6abf8a;
+  --text3:#3a7055;
+  --mono:'Share Tech Mono',monospace;
+  --display:'Orbitron',sans-serif;
+  --vt:'VT323',monospace;
+  --glow:0 0 8px rgba(0,255,136,0.4);
+  --glow2:0 0 20px rgba(0,255,136,0.15);
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--mono);
+  min-height:100vh;
+  overflow-x:hidden;
+  cursor:crosshair;
+}
+
+/* scanline effect */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.08) 2px,rgba(0,0,0,0.08) 4px);
+  pointer-events:none;
+  z-index:9999;
+}
+
+/* grid bg */
+body::after{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:
+    linear-gradient(rgba(0,255,136,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,255,136,0.03) 1px,transparent 1px);
+  background-size:40px 40px;
+  pointer-events:none;
+  z-index:0;
+}
+
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:0 24px}
+
+/* ── HEADER ── */
+header{
+  padding:48px 0 32px;
+  border-bottom:1px solid var(--green3);
+  margin-bottom:48px;
+  position:relative;
+}
+header::after{
+  content:'';
+  position:absolute;
+  bottom:-1px;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--green),transparent);
+  animation:scan 4s linear infinite;
+}
+@keyframes scan{from{transform:scaleX(0) translateX(-100%)}to{transform:scaleX(1) translateX(100%)}}
+
+.header-top{display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.logo-badge{
+  font-family:var(--display);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:0.2em;
+  color:var(--green);
+  padding:4px 10px;
+  border:1px solid var(--green3);
+  text-shadow:var(--glow);
+}
+h1{
+  font-family:var(--display);
+  font-size:clamp(28px,5vw,56px);
+  font-weight:900;
+  letter-spacing:-0.02em;
+  line-height:1;
+  color:var(--green);
+  text-shadow:0 0 40px rgba(0,255,136,0.5),0 0 80px rgba(0,255,136,0.2);
+}
+h1 span{color:var(--text3);font-weight:400}
+.subtitle{
+  font-family:var(--vt);
+  font-size:20px;
+  color:var(--text2);
+  margin-top:8px;
+  letter-spacing:0.1em;
+}
+
+/* blinking cursor */
+.blink{animation:blink 1s step-end infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* ── TABS ── */
+.tabs{
+  display:flex;
+  gap:2px;
+  margin-bottom:32px;
+  border-bottom:1px solid var(--green3);
+  padding-bottom:0;
+}
+.tab-btn{
+  font-family:var(--display);
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:0.15em;
+  padding:12px 24px;
+  background:transparent;
+  border:1px solid transparent;
+  border-bottom:none;
+  color:var(--text3);
+  cursor:pointer;
+  transition:all 0.2s;
+  position:relative;
+  bottom:-1px;
+}
+.tab-btn:hover{color:var(--text2);border-color:var(--green3)}
+.tab-btn.active{
+  color:var(--green);
+  background:var(--surface);
+  border-color:var(--green3);
+  border-bottom-color:var(--surface);
+  text-shadow:var(--glow);
+}
+
+/* ── PANELS ── */
+.panel{display:none}
+.panel.active{display:grid;gap:32px}
+
+/* ── LAYOUT ── */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+
+/* ══ RESPONSIVE BREAKPOINTS ══ */
+@media(max-width:900px){
+  .wrap{padding:0 16px}
+  header{padding:32px 0 24px;margin-bottom:32px}
+}
+@media(max-width:700px){
+  .two-col,.three-col{grid-template-columns:1fr}
+  .info-grid{grid-template-columns:1fr}
+  header{padding:24px 0 20px;margin-bottom:24px}
+  .tabs{gap:0}
+  .tab-btn{padding:10px 14px;font-size:9px;letter-spacing:0.08em}
+  .panel.active{gap:20px}
+  .stats-row{gap:6px}
+  .stat{font-size:11px;padding:3px 8px}
+  .ctrl-bar{padding:12px 14px;gap:12px}
+  .ctrl-group{min-width:120px}
+  .wheel-section{padding:16px}
+  .anim-section{padding:16px}
+  .detail-panel{flex-direction:column;gap:14px}
+  .detail-left{justify-content:center}
+  .detail-right{min-width:unset}
+  .detail-big{font-size:36px}
+  footer{flex-direction:column;align-items:flex-start;gap:6px;margin-top:40px}
+}
+@media(max-width:480px){
+  .wrap{padding:0 12px}
+  h1{font-size:clamp(22px,8vw,40px)}
+  .subtitle{font-size:15px}
+  .logo-badge{font-size:9px;padding:3px 8px}
+  .tab-btn{padding:9px 10px;font-size:8px;letter-spacing:0.05em}
+  .stats-row{display:grid;grid-template-columns:1fr 1fr}
+  .stat{font-size:10px;padding:3px 6px}
+  .ctrl-bar{flex-direction:column;align-items:stretch;gap:10px}
+  .ctrl-group{width:100%}
+  .mode-btns{justify-content:center}
+  .anim-header{flex-direction:column;align-items:stretch;gap:10px}
+  .anim-controls{flex-wrap:wrap;gap:6px}
+  .anim-btn{padding:8px 12px;font-size:8px;flex:1;text-align:center}
+  .speed-group{margin-left:0;padding-left:0;border-left:none;border-top:1px solid var(--green3);padding-top:8px;width:100%;justify-content:center}
+  .char-strip-wrap{gap:6px}
+  .strip-row-label{min-width:36px;font-size:7px}
+  .sc{font-size:11px;padding:4px 5px;min-width:22px}
+  .sc.active-plain,.sc.active-key,.sc.active-cipher{font-size:13px}
+  .detail-left{gap:6px;flex-wrap:wrap}
+  .detail-block{padding:8px 10px;min-width:58px;flex:1}
+  .detail-big{font-size:30px}
+  .detail-plus{font-size:24px;padding:0 2px}
+  .detail-formula{font-size:11px;word-break:break-all}
+  .detail-explanation{font-size:11px}
+  .card{padding:14px}
+  .mapping-section{padding:14px}
+  .map-chip{font-size:11px;padding:3px 5px}
+  .formula{font-size:11px;word-break:break-all}
+  .info-box p{font-size:11px}
+  footer{margin-top:28px;padding:16px 0}
+  footer .ft-right{font-size:10px}
+}
+
+/* ── CARD ── */
+.card{
+  background:var(--surface);
+  border:1px solid var(--green3);
+  padding:20px;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--green2),transparent);
+  opacity:0.4;
+}
+.card-label{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.2em;
+  color:var(--green2);
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.card-label::before{
+  content:'▶';
+  font-size:7px;
+  color:var(--green);
+}
+
+/* ── INPUTS ── */
+textarea,input[type=text]{
+  width:100%;
+  background:var(--bg2);
+  border:1px solid var(--green3);
+  color:var(--green);
+  font-family:var(--mono);
+  font-size:15px;
+  padding:12px 14px;
+  outline:none;
+  resize:none;
+  transition:border-color 0.2s,box-shadow 0.2s;
+  caret-color:var(--green);
+}
+textarea{height:100px}
+textarea:focus,input[type=text]:focus{
+  border-color:var(--green2);
+  box-shadow:0 0 0 1px var(--green3), var(--glow2);
+}
+textarea::placeholder,input::placeholder{color:var(--text3)}
+
+input[type=range]{
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+  height:4px;
+  background:var(--green4);
+  outline:none;
+  border-radius:0;
+  cursor:pointer;
+  border:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:16px;height:16px;
+  background:var(--green);
+  border-radius:0;
+  box-shadow:0 0 8px var(--green);
+  cursor:pointer;
+}
+
+/* ── OUTPUT ── */
+.output-display{
+  background:var(--bg);
+  border:1px solid var(--green3);
+  padding:12px 14px;
+  font-family:var(--mono);
+  font-size:16px;
+  font-weight:bold;
+  color:var(--green);
+  min-height:100px;
+  word-break:break-all;
+  white-space:pre-wrap;
+  text-shadow:var(--glow);
+  letter-spacing:0.05em;
+  line-height:1.6;
+  position:relative;
+}
+.output-display.decrypting{color:var(--amber);text-shadow:0 0 8px rgba(255,204,0,0.5)}
+
+/* ── CONTROLS BAR ── */
+.ctrl-bar{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  padding:16px 20px;
+  background:var(--surface2);
+  border:1px solid var(--green3);
+  margin-bottom:4px;
+}
+.ctrl-group{display:flex;align-items:center;gap:10px;flex:1;min-width:160px}
+.ctrl-group label{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.15em;
+  color:var(--text2);
+  white-space:nowrap;
+}
+.shift-num{
+  font-family:var(--vt);
+  font-size:28px;
+  color:var(--green);
+  min-width:36px;
+  text-align:center;
+  text-shadow:var(--glow);
+  line-height:1;
+}
+
+.mode-btns{display:flex;gap:8px}
+.mode-btn{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.15em;
+  padding:8px 16px;
+  border:1px solid var(--green3);
+  background:transparent;
+  color:var(--text3);
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.mode-btn:hover{color:var(--text2);border-color:var(--green2)}
+.mode-btn.active{
+  background:var(--green3);
+  color:var(--green);
+  border-color:var(--green2);
+  text-shadow:var(--glow);
+}
+.mode-btn.decrypt-active{
+  background:#1a0800;
+  color:var(--amber);
+  border-color:var(--amber2);
+  text-shadow:0 0 8px rgba(255,204,0,0.5);
+}
+
+/* ── STAT BADGES ── */
+.stats-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.stat{
+  font-family:var(--mono);
+  font-size:12px;
+  padding:4px 12px;
+  border:1px solid var(--green3);
+  color:var(--text2);
+  background:var(--surface);
+}
+.stat strong{color:var(--green);text-shadow:var(--glow)}
+
+/* ── CIPHER WHEEL ── */
+.wheel-section{
+  background:var(--surface);
+  border:1px solid var(--green3);
+  padding:24px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.wheel-section h3{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.2em;
+  color:var(--green2);
+  margin-bottom:20px;
+  text-align:center;
+}
+
+/* ── CHAR MAPPING ── */
+.mapping-section{
+  background:var(--surface);
+  border:1px solid var(--green3);
+  padding:20px;
+}
+.mapping-section h3{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.2em;
+  color:var(--green2);
+  margin-bottom:14px;
+}
+.mapping-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px;
+}
+.map-chip{
+  font-family:var(--mono);
+  font-size:12px;
+  padding:4px 8px;
+  background:var(--bg2);
+  border:1px solid var(--green4);
+  color:var(--text2);
+  transition:all 0.2s;
+}
+.map-chip .from{color:var(--text3)}
+.map-chip .arr{color:var(--green3);margin:0 3px}
+.map-chip .to{color:var(--green);text-shadow:var(--glow)}
+.map-chip.lit{
+  border-color:var(--green2);
+  background:var(--green4);
+}
+.map-chip.lit .to{font-size:14px;font-weight:bold}
+
+/* ── VIGENERE KEY VIZ ── */
+.key-viz{
+  background:var(--surface);
+  border:1px solid var(--green3);
+  padding:20px;
+}
+.key-viz h3{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.2em;
+  color:var(--amber2);
+  margin-bottom:14px;
+}
+.key-row{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:12px}
+.key-cell{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+}
+.k-plain{
+  font-family:var(--mono);
+  font-size:13px;
+  padding:4px 7px;
+  background:var(--bg2);
+  border:1px solid var(--green4);
+  color:var(--text2);
+  min-width:28px;
+  text-align:center;
+}
+.k-key{
+  font-family:var(--mono);
+  font-size:11px;
+  padding:3px 7px;
+  background:#0a0800;
+  border:1px solid #3a2800;
+  color:var(--amber);
+  min-width:28px;
+  text-align:center;
+  text-shadow:0 0 6px rgba(255,204,0,0.4);
+}
+.k-arrow{font-size:10px;color:var(--text3)}
+.k-cipher{
+  font-family:var(--mono);
+  font-size:13px;
+  font-weight:bold;
+  padding:4px 7px;
+  background:var(--green4);
+  border:1px solid var(--green2);
+  color:var(--green);
+  min-width:28px;
+  text-align:center;
+  text-shadow:var(--glow);
+}
+
+/* ── TABLEAU ── */
+.tableau-wrap{overflow-x:auto;margin-top:4px;-webkit-overflow-scrolling:touch}
+.tableau{
+  border-collapse:collapse;
+  font-family:var(--mono);
+  font-size:11px;
+  min-width:500px;
+}
+.tableau th,.tableau td{
+  padding:3px 5px;
+  text-align:center;
+  border:1px solid var(--green4);
+  min-width:22px;
+}
+.tableau th{
+  font-family:var(--display);
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:0.1em;
+  color:var(--text3);
+  background:var(--bg2);
+}
+.tableau td{color:var(--text3)}
+.tableau .key-row-header{
+  background:#0a0800;
+  color:var(--amber);
+  border-color:#3a2800;
+  font-weight:bold;
+  position:sticky;left:0;z-index:1;
+}
+.tableau .highlight-cell{
+  background:var(--green4);
+  color:var(--green);
+  text-shadow:var(--glow);
+  font-weight:bold;
+}
+.tableau tr:hover td{background:var(--surface2)}
+@media(max-width:480px){
+  .tableau{font-size:9px;min-width:400px}
+  .tableau th,.tableau td{padding:2px 3px;min-width:16px}
+  .tableau th{font-size:7px}
+}
+
+/* ── COPY BTN ── */
+.copy-btn{
+  position:absolute;
+  top:8px;right:8px;
+  font-family:var(--display);
+  font-size:8px;
+  font-weight:700;
+  letter-spacing:0.15em;
+  padding:4px 10px;
+  background:var(--green4);
+  border:1px solid var(--green3);
+  color:var(--green2);
+  cursor:pointer;
+  transition:all 0.15s;
+}
+.copy-btn:hover{background:var(--green3);color:var(--green)}
+.copy-btn.copied{color:var(--amber);border-color:var(--amber2)}
+
+/* ── INFO BOXES ── */
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.info-box{
+  background:var(--bg2);
+  border:1px solid var(--green4);
+  padding:14px;
+}
+.info-box h4{
+  font-family:var(--display);
+  font-size:9px;
+  font-weight:700;
+  letter-spacing:0.15em;
+  color:var(--green2);
+  margin-bottom:8px;
+}
+.info-box p{
+  font-size:12px;
+  color:var(--text2);
+  line-height:1.7;
+}
+.formula{
+  font-family:var(--mono);
+  font-size:13px;
+  color:var(--green);
+  text-shadow:var(--glow);
+  padding:8px 10px;
+  background:var(--green4);
+  border-left:2px solid var(--green);
+  margin-top:8px;
+  letter-spacing:0.05em;
+}
+
+/* ── FOOTER ── */
+footer{
+  margin-top:64px;
+  padding:24px 0;
+  border-top:1px solid var(--green3);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+footer .ft-left{font-family:var(--display);font-size:9px;font-weight:700;letter-spacing:0.15em;color:var(--text3)}
+footer .ft-right{font-family:var(--mono);font-size:12px;color:var(--text3)}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.panel.active{animation:fadeUp 0.3s ease}
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:0.7}94%{opacity:1}98%{opacity:0.9}99%{opacity:1}}
+h1{animation:flicker 8s ease infinite}
+.output-display::after{content:'█';animation:blink 1s step-end infinite;color:var(--green);opacity:0.6;font-size:12px;}
+
+/* ── STEP ANIMATION SECTION ── */
+.anim-section{
+  background:var(--surface);
+  border:1px solid var(--green3);
+  padding:24px;
+  position:relative;
+}
+.anim-section::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--amber2),transparent);opacity:0.5;
+}
+.anim-header{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;margin-bottom:20px;
+}
+.anim-title{
+  font-family:var(--display);font-size:9px;font-weight:700;
+  letter-spacing:0.2em;color:var(--amber2);
+}
+.anim-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.anim-btn{
+  font-family:var(--display);font-size:9px;font-weight:700;
+  letter-spacing:0.12em;padding:7px 14px;
+  border:1px solid var(--green3);background:transparent;
+  color:var(--text2);cursor:pointer;transition:all 0.15s;
+}
+.anim-btn:hover{background:var(--surface2);color:var(--green);border-color:var(--green2)}
+.anim-btn.primary{background:var(--green4);color:var(--green);border-color:var(--green2);text-shadow:var(--glow)}
+.anim-btn.playing{background:#0a0800;color:var(--amber);border-color:var(--amber2)}
+.speed-group{display:flex;align-items:center;gap:4px;margin-left:8px;border-left:1px solid var(--green3);padding-left:12px}
+.speed-label{font-family:var(--display);font-size:8px;letter-spacing:0.1em;color:var(--text3);margin-right:4px}
+.speed-btn{
+  font-size:9px;padding:5px 8px;border:1px solid var(--green4);
+  background:transparent;color:var(--text3);cursor:pointer;transition:all 0.15s;
+}
+.speed-btn.active{background:var(--green4);color:var(--green);border-color:var(--green3)}
+
+/* char strips */
+.char-strip-wrap{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.strip-row-label{
+  font-family:var(--display);font-size:8px;font-weight:700;
+  letter-spacing:0.1em;color:var(--text3);min-width:44px;text-align:right;
+}
+.char-strip{display:flex;flex-wrap:wrap;gap:3px}
+.sc{
+  font-family:var(--mono);font-size:13px;font-weight:500;
+  padding:5px 8px;border:1px solid var(--green4);
+  background:var(--bg2);color:var(--text3);
+  transition:all 0.25s;min-width:28px;text-align:center;
+  position:relative;
+}
+.sc.space{background:transparent;border-color:transparent;color:var(--text3);font-size:10px}
+.sc.active-plain{
+  background:var(--surface2);border-color:var(--green);
+  color:var(--text);font-size:16px;font-weight:700;
+  box-shadow:0 0 10px rgba(0,255,136,0.3);
+  transform:scale(1.15);
+}
+.sc.done-plain{background:var(--green4);border-color:var(--green3);color:var(--text2)}
+.sc.active-key{
+  background:#0a0800;border-color:var(--amber);
+  color:var(--amber);font-size:16px;font-weight:700;
+  box-shadow:0 0 10px rgba(255,204,0,0.3);
+  transform:scale(1.15);
+}
+.sc.done-key{background:#070500;border-color:#3a2800;color:var(--amber2)}
+.sc.active-cipher{
+  background:var(--green3);border-color:var(--green);
+  color:var(--green);font-size:16px;font-weight:700;
+  box-shadow:0 0 14px rgba(0,255,136,0.5);
+  transform:scale(1.15);
+  text-shadow:var(--glow);
+}
+.sc.done-cipher{background:var(--green4);border-color:var(--green3);color:var(--green);text-shadow:var(--glow)}
+.sc.pending{color:var(--text3);opacity:0.4}
+
+/* progress bar */
+.prog-bar-wrap{
+  height:3px;background:var(--green4);margin:14px 0 6px;border-radius:0;
+}
+.prog-bar{height:100%;background:var(--green);width:0%;transition:width 0.3s;box-shadow:var(--glow)}
+.step-counter{
+  font-family:var(--display);font-size:8px;font-weight:700;
+  letter-spacing:0.2em;color:var(--text3);text-align:right;margin-bottom:16px;
+}
+
+/* detail panel */
+.detail-panel{
+  display:flex;gap:20px;flex-wrap:wrap;
+  padding:16px;background:var(--bg2);border:1px solid var(--green3);
+  margin-top:4px;
+}
+.detail-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.detail-block{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 14px;background:var(--surface);border:1px solid var(--green4);min-width:70px;
+}
+.detail-label{
+  font-family:var(--display);font-size:7px;font-weight:700;
+  letter-spacing:0.15em;color:var(--text3);text-align:center;
+}
+.detail-big{
+  font-family:var(--vt);font-size:44px;line-height:1;font-weight:400;
+}
+.plain-color{color:var(--text);text-shadow:0 0 8px rgba(176,255,212,0.4)}
+.key-color{color:var(--amber);text-shadow:0 0 8px rgba(255,204,0,0.5)}
+.cipher-color{color:var(--green);text-shadow:var(--glow)}
+.detail-sub{font-family:var(--mono);font-size:11px;color:var(--text3)}
+.detail-plus{
+  font-family:var(--vt);font-size:32px;color:var(--text3);
+  padding:0 4px;align-self:center;
+}
+.detail-right{
+  flex:1;min-width:200px;display:flex;flex-direction:column;gap:10px;justify-content:center;
+}
+.detail-formula{
+  font-family:var(--mono);font-size:14px;color:var(--green);
+  padding:10px 12px;background:var(--green4);
+  border-left:2px solid var(--green);letter-spacing:0.05em;
+  text-shadow:var(--glow);line-height:1.8;
+}
+.detail-explanation{
+  font-family:var(--mono);font-size:12px;color:var(--text2);line-height:1.7;
+}
+
+/* enhanced tableau */
+.tableau .col-hi{background:rgba(0,100,50,0.2)!important;color:var(--text)!important}
+.tableau .row-hi{background:rgba(80,60,0,0.3)!important}
+.tableau .row-hi td{background:rgba(80,60,0,0.15)}
+.tableau .crosshair{
+  background:var(--green3)!important;color:var(--green)!important;
+  font-weight:bold;text-shadow:var(--glow);
+  outline:2px solid var(--green);
+  animation:pulse 0.6s ease;
+}
+@keyframes pulse{0%{transform:scale(1.3)}100%{transform:scale(1)}}
+@keyframes popIn{0%{transform:scale(0.8);opacity:0}100%{transform:scale(1);opacity:1}}
+.sc{animation:none}
+.sc.active-plain,.sc.active-key,.sc.active-cipher{animation:popIn 0.2s ease}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+<!-- HEADER -->
+<header>
+  <div class="header-top">
+    <div>
+      <div class="logo-badge">GCET · EDU TOOLS</div>
+      <h1>CIPHER<span> LAB</span></h1>
+      <div class="subtitle">CLASSICAL CRYPTOGRAPHY PLAYGROUND<span class="blink">_</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('caesar')">CAESAR CIPHER</button>
+  <button class="tab-btn" onclick="switchTab('vigenere')">VIGENÈRE CIPHER</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- CAESAR PANEL -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="panel active" id="panel-caesar">
+
+  <div class="stats-row">
+    <div class="stat">CIPHER TYPE: <strong>MONOALPHABETIC</strong></div>
+    <div class="stat">KEY SPACE: <strong>26</strong></div>
+    <div class="stat">SECURITY: <strong>LOW (BRUTE-FORCEABLE)</strong></div>
+    <div class="stat">ORIGIN: <strong>~100 BCE</strong></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="ctrl-bar">
+    <div class="ctrl-group">
+      <label>SHIFT N</label>
+      <input type="range" id="c-shift" min="1" max="25" value="3" oninput="cUpdate()">
+      <div class="shift-num" id="c-shift-num">3</div>
+    </div>
+    <div class="mode-btns">
+      <button class="mode-btn active" id="c-enc-btn" onclick="cSetMode('enc')">ENCRYPT</button>
+      <button class="mode-btn" id="c-dec-btn" onclick="cSetMode('dec')">DECRYPT</button>
+    </div>
+  </div>
+
+  <!-- IO -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-label">INPUT PLAINTEXT</div>
+      <textarea id="c-input" oninput="cUpdate()" placeholder="TYPE YOUR MESSAGE...">HELLO WORLD</textarea>
+    </div>
+    <div class="card">
+      <div class="card-label" id="c-out-label">CIPHERTEXT OUTPUT</div>
+      <div class="output-display" id="c-output">KHOOR ZRUOG</div>
+      <button class="copy-btn" id="c-copy" onclick="copyOut('c-output','c-copy')">COPY</button>
+    </div>
+  </div>
+
+  <!-- WHEEL + MAPPING -->
+  <div class="two-col">
+    <div class="wheel-section">
+      <h3>ROTOR VISUALIZATION — SHIFT = <span id="c-wheel-label">3</span></h3>
+      <svg id="c-wheel" viewBox="-140 -140 280 280" style="overflow:visible;width:100%;max-width:280px;height:auto"></svg>
+    </div>
+    <div class="mapping-section">
+      <h3>LIVE CHARACTER MAPPING</h3>
+      <div class="mapping-grid" id="c-mapping"></div>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="info-grid">
+    <div class="info-box">
+      <h4>HOW IT WORKS</h4>
+      <p>Each letter is replaced by the letter N positions later in the alphabet. The alphabet wraps around (Z+1 = A). Julius Caesar used shift=3 to communicate with generals.</p>
+      <div class="formula">E(x) = (x + N) mod 26</div>
+      <div class="formula">D(x) = (x − N + 26) mod 26</div>
+    </div>
+    <div class="info-box">
+      <h4>C IMPLEMENTATION</h4>
+      <p>In C, a single character is shifted using integer arithmetic on its ASCII value. <code style="color:var(--green)">base</code> is 'A' or 'a', ensuring case is preserved. Modulo 26 wraps the alphabet.</p>
+      <div class="formula">chr((ord(c)-base+N)%26+base)</div>
+    </div>
+  </div>
+
+</div><!-- /caesar -->
+
+
+<!-- ══════════════════════════════════════════════════ -->
+<!-- VIGENERE PANEL -->
+<!-- ══════════════════════════════════════════════════ -->
+<div class="panel" id="panel-vigenere">
+
+  <div class="stats-row">
+    <div class="stat">CIPHER TYPE: <strong>POLYALPHABETIC</strong></div>
+    <div class="stat">KEY SPACE: <strong>26ⁿ (n = key length)</strong></div>
+    <div class="stat">SECURITY: <strong>MODERATE</strong></div>
+    <div class="stat">ORIGIN: <strong>1553 CE</strong></div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="ctrl-bar">
+    <div class="ctrl-group">
+      <label>KEYWORD</label>
+      <input type="text" id="v-key" value="KEY" oninput="vUpdate()" maxlength="20" placeholder="e.g. SECRET" style="height:36px;font-size:15px;letter-spacing:0.1em;text-transform:uppercase;min-width:0">
+    </div>
+    <div class="mode-btns">
+      <button class="mode-btn active" id="v-enc-btn" onclick="vSetMode('enc')">ENCRYPT</button>
+      <button class="mode-btn" id="v-dec-btn" onclick="vSetMode('dec')">DECRYPT</button>
+    </div>
+  </div>
+
+  <!-- IO -->
+  <div class="two-col">
+    <div class="card">
+      <div class="card-label">INPUT PLAINTEXT</div>
+      <textarea id="v-input" oninput="vUpdate()" placeholder="TYPE YOUR MESSAGE...">HELLO WORLD</textarea>
+    </div>
+    <div class="card">
+      <div class="card-label" id="v-out-label">CIPHERTEXT OUTPUT</div>
+      <div class="output-display" id="v-output">RIJVS VFZRE</div>
+      <button class="copy-btn" id="v-copy" onclick="copyOut('v-output','v-copy')">COPY</button>
+    </div>
+  </div>
+
+  <!-- ANIMATED STEP-BY-STEP -->
+  <div class="anim-section">
+    <div class="anim-header">
+      <div class="anim-title">STEP-BY-STEP ANIMATION</div>
+      <div class="anim-controls">
+        <button class="anim-btn" id="v-prev" onclick="vStepPrev()">&#9664; PREV</button>
+        <button class="anim-btn primary" id="v-play" onclick="vPlayPause()">&#9654; PLAY</button>
+        <button class="anim-btn" id="v-next" onclick="vStepNext()">NEXT &#9654;</button>
+        <div class="speed-group">
+          <span class="speed-label">SPEED</span>
+          <button class="speed-btn active" onclick="setSpeed(1200,this)">&#9654;</button>
+          <button class="speed-btn" onclick="setSpeed(700,this)">&#9654;&#9654;</button>
+          <button class="speed-btn" onclick="setSpeed(300,this)">&#9654;&#9654;&#9654;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHAR STRIP: all chars laid out, current one highlighted -->
+    <div class="char-strip-wrap">
+      <div class="strip-row-label">PLAIN</div>
+      <div class="char-strip" id="v-strip-plain"></div>
+    </div>
+    <div class="char-strip-wrap">
+      <div class="strip-row-label">KEY</div>
+      <div class="char-strip" id="v-strip-key"></div>
+    </div>
+    <div class="char-strip-wrap">
+      <div class="strip-row-label">CIPHER</div>
+      <div class="char-strip" id="v-strip-cipher"></div>
+    </div>
+
+    <!-- PROGRESS BAR -->
+    <div class="prog-bar-wrap"><div class="prog-bar" id="v-prog"></div></div>
+    <div class="step-counter" id="v-step-counter">STEP 0 / 0</div>
+
+    <!-- DETAIL PANEL: shows the math for the current step -->
+    <div class="detail-panel" id="v-detail">
+      <div class="detail-left">
+        <div class="detail-block">
+          <div class="detail-label">PLAINTEXT CHAR</div>
+          <div class="detail-big plain-color" id="dp-plain">—</div>
+          <div class="detail-sub" id="dp-plain-num">position 0</div>
+        </div>
+        <div class="detail-plus">+</div>
+        <div class="detail-block">
+          <div class="detail-label">KEY CHAR</div>
+          <div class="detail-big key-color" id="dp-key">—</div>
+          <div class="detail-sub" id="dp-key-num">shift 0</div>
+        </div>
+        <div class="detail-plus">=</div>
+        <div class="detail-block">
+          <div class="detail-label">RESULT mod 26</div>
+          <div class="detail-big cipher-color" id="dp-cipher">—</div>
+          <div class="detail-sub" id="dp-cipher-num">position 0</div>
+        </div>
+      </div>
+      <div class="detail-right">
+        <div class="detail-formula" id="dp-formula">—</div>
+        <div class="detail-explanation" id="dp-explain">Select a step to see the calculation.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENHANCED TABLEAU with live crosshair highlight -->
+  <div class="card">
+    <div class="card-label">VIGENÈRE TABLEAU — <span id="v-tableau-hint" style="color:var(--amber);word-break:break-word;white-space:normal">PLAY ANIMATION TO SEE LIVE CROSSHAIR</span></div>
+    <div class="tableau-wrap">
+      <table class="tableau" id="v-tableau"></table>
+    </div>
+  </div>
+
+  <!-- INFO -->
+  <div class="info-grid">
+    <div class="info-box">
+      <h4>HOW IT WORKS</h4>
+      <p>Unlike Caesar, each plaintext letter uses a different shift determined by the corresponding key letter. The key repeats cyclically. A→shift 0, B→shift 1, … Z→shift 25.</p>
+      <div class="formula">E(i) = (P[i] + K[i mod len]) mod 26</div>
+      <div class="formula">D(i) = (C[i] − K[i mod len] + 26) mod 26</div>
+    </div>
+    <div class="info-box">
+      <h4>WHY IT'S STRONGER</h4>
+      <p>The same plaintext letter encrypts to different ciphertext letters depending on position. This defeats frequency analysis — the primary attack on Caesar. Longer keys = harder to crack.</p>
+      <div class="formula">key "KEY" → shifts: 10, 4, 24, 10, 4 ...</div>
+    </div>
+  </div>
+
+</div><!-- /vigenere -->
+
+<footer>
+  <div class="ft-left">CIPHER LAB v1.0 — GCET EDUCATIONAL TOOL</div>
+  <div class="ft-right">Caesar &amp; Vigenère cipher implementations</div>
+</footer>
+
+</div><!-- /wrap -->
+
+<script>
+/* ============================================================
+   CAESAR CIPHER
+   ============================================================ */
+let cMode = 'enc';
+
+function caesarChar(c, shift) {
+  if (!/[a-zA-Z]/.test(c)) return c;
+  const upper = c === c.toUpperCase();
+  const base = upper ? 65 : 97;
+  const s = ((shift % 26) + 26) % 26;
+  return String.fromCharCode((c.charCodeAt(0) - base + s) % 26 + base);
+}
+
+function caesar(text, shift, decrypt) {
+  const s = decrypt ? -shift : shift;
+  return text.split('').map(c => caesarChar(c, s)).join('');
+}
+
+function cSetMode(m) {
+  cMode = m;
+  document.getElementById('c-enc-btn').className = 'mode-btn' + (m==='enc' ? ' active' : '');
+  document.getElementById('c-dec-btn').className = 'mode-btn' + (m==='dec' ? ' decrypt-active' : '');
+  cUpdate();
+}
+
+function cUpdate() {
+  const shift = parseInt(document.getElementById('c-shift').value);
+  const text  = document.getElementById('c-input').value;
+  const dec   = cMode === 'dec';
+  document.getElementById('c-shift-num').textContent  = shift;
+  document.getElementById('c-wheel-label').textContent = shift;
+  document.getElementById('c-out-label').textContent   = dec ? 'PLAINTEXT OUTPUT' : 'CIPHERTEXT OUTPUT';
+  const out = caesar(text, shift, dec);
+  const el = document.getElementById('c-output');
+  el.textContent = out;
+  el.className   = 'output-display' + (dec ? ' decrypting' : '');
+  renderWheel(shift);
+  renderCMapping(text, shift, dec);
+}
+
+/* ── WHEEL RENDERER ── */
+function renderWheel(shift) {
+  const svg = document.getElementById('c-wheel');
+  svg.innerHTML = '';
+  const R1 = 118, R2 = 88, n = 26;
+  const ns = 'http://www.w3.org/2000/svg';
+
+  // Outer ring background
+  const circOuter = document.createElementNS(ns,'circle');
+  circOuter.setAttribute('r', R1+14);
+  circOuter.setAttribute('fill','none');
+  circOuter.setAttribute('stroke','#003322');
+  circOuter.setAttribute('stroke-width','1');
+  svg.appendChild(circOuter);
+
+  // Inner ring background
+  const circInner = document.createElementNS(ns,'circle');
+  circInner.setAttribute('r', R2-14);
+  circInner.setAttribute('fill','none');
+  circInner.setAttribute('stroke','#003322');
+  circInner.setAttribute('stroke-width','1');
+  svg.appendChild(circInner);
+
+  // Center text
+  const cx = document.createElementNS(ns,'text');
+  cx.setAttribute('text-anchor','middle');
+  cx.setAttribute('dominant-baseline','central');
+  cx.setAttribute('font-size','13');
+  cx.setAttribute('fill','#3a7055');
+  cx.setAttribute('font-family','Orbitron,sans-serif');
+  cx.setAttribute('font-weight','700');
+  cx.setAttribute('letter-spacing','2');
+  cx.textContent = 'N=' + shift;
+  svg.appendChild(cx);
+
+  for (let i = 0; i < n; i++) {
+    const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
+    const x1 = Math.cos(angle) * R1, y1 = Math.sin(angle) * R1;
+    const x2 = Math.cos(angle) * R2, y2 = Math.sin(angle) * R2;
+    const outerChar = String.fromCharCode(65 + i);
+    const innerChar = String.fromCharCode(65 + (i + shift) % 26);
+
+    // tick line
+    const tick = document.createElementNS(ns,'line');
+    tick.setAttribute('x1', Math.cos(angle)*(R1-14));
+    tick.setAttribute('y1', Math.sin(angle)*(R1-14));
+    tick.setAttribute('x2', Math.cos(angle)*(R2+14));
+    tick.setAttribute('y2', Math.sin(angle)*(R2+14));
+    tick.setAttribute('stroke','#003322');
+    tick.setAttribute('stroke-width','0.5');
+    svg.appendChild(tick);
+
+    // outer circle (plaintext)
+    const bg1 = document.createElementNS(ns,'circle');
+    bg1.setAttribute('cx',x1); bg1.setAttribute('cy',y1); bg1.setAttribute('r',12);
+    bg1.setAttribute('fill', i===0 ? '#003322' : '#07100d');
+    bg1.setAttribute('stroke', i===0 ? '#00cc66' : '#005533');
+    bg1.setAttribute('stroke-width', i===0 ? '1.5' : '0.5');
+    svg.appendChild(bg1);
+    const t1 = document.createElementNS(ns,'text');
+    t1.setAttribute('x',x1); t1.setAttribute('y',y1);
+    t1.setAttribute('text-anchor','middle'); t1.setAttribute('dominant-baseline','central');
+    t1.setAttribute('font-size','10'); t1.setAttribute('font-family','Share Tech Mono,monospace');
+    t1.setAttribute('fill', i===0 ? '#00ff88' : '#6abf8a');
+    t1.textContent = outerChar;
+    svg.appendChild(t1);
+
+    // inner circle (ciphertext)
+    const bg2 = document.createElementNS(ns,'circle');
+    bg2.setAttribute('cx',x2); bg2.setAttribute('cy',y2); bg2.setAttribute('r',10);
+    const isShiftedA = (i + shift) % 26 === 0;
+    bg2.setAttribute('fill', isShiftedA ? '#003322' : '#03050a');
+    bg2.setAttribute('stroke', isShiftedA ? '#00cc66' : '#005533');
+    bg2.setAttribute('stroke-width', isShiftedA ? '1.5' : '0.5');
+    svg.appendChild(bg2);
+    const t2 = document.createElementNS(ns,'text');
+    t2.setAttribute('x',x2); t2.setAttribute('y',y2);
+    t2.setAttribute('text-anchor','middle'); t2.setAttribute('dominant-baseline','central');
+    t2.setAttribute('font-size','9'); t2.setAttribute('font-family','Share Tech Mono,monospace');
+    t2.setAttribute('fill', '#00ff88');
+    t2.textContent = innerChar;
+    svg.appendChild(t2);
+  }
+
+  // Legend
+  const lg1 = document.createElementNS(ns,'text');
+  lg1.setAttribute('x',0); lg1.setAttribute('y', R1+26);
+  lg1.setAttribute('text-anchor','middle'); lg1.setAttribute('font-size','8');
+  lg1.setAttribute('fill','#3a7055'); lg1.setAttribute('font-family','Orbitron,sans-serif');
+  lg1.setAttribute('letter-spacing','1');
+  lg1.textContent = 'OUTER=PLAIN  ·  INNER=CIPHER';
+  svg.appendChild(lg1);
+}
+
+/* ── CHARACTER MAPPING ── */
+function renderCMapping(text, shift, dec) {
+  const wrap = document.getElementById('c-mapping');
+  wrap.innerHTML = '';
+  const usedPairs = new Map();
+  for (const c of text.toUpperCase()) {
+    if (/[A-Z]/.test(c) && !usedPairs.has(c)) {
+      const s = dec ? -shift : shift;
+      const mapped = caesarChar(c, s).toUpperCase();
+      usedPairs.set(c, mapped);
+    }
+  }
+  // Show all 26 but highlight used ones
+  for (let i = 0; i < 26; i++) {
+    const ch = String.fromCharCode(65+i);
+    const s  = dec ? -shift : shift;
+    const to = caesarChar(ch, s).toUpperCase();
+    const div = document.createElement('div');
+    div.className = 'map-chip' + (usedPairs.has(ch) ? ' lit' : '');
+    div.innerHTML = `<span class="from">${ch}</span><span class="arr">→</span><span class="to">${to}</span>`;
+    wrap.appendChild(div);
+  }
+}
+
+
+/* ============================================================
+   VIGENÈRE CIPHER — FULL ANIMATION ENGINE
+   ============================================================ */
+let vMode = 'enc';
+let vSteps = [];       // array of step objects
+let vCurStep = -1;     // current step index (-1 = not started)
+let vTimer = null;     // animation interval
+let vSpeed = 1200;     // ms per step
+let vIsPlaying = false;
+
+/* Build the step data from text+key */
+function buildSteps(text, key, dec) {
+  const k = key.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!k.length) return [];
+  const upper = text.toUpperCase();
+  const steps = [];
+  let ki = 0;
+  for (let i = 0; i < upper.length; i++) {
+    const c = upper[i];
+    if (/[A-Z]/.test(c)) {
+      const kch = k[ki % k.length];
+      const pNum = c.charCodeAt(0) - 65;          // 0–25
+      const kNum = kch.charCodeAt(0) - 65;         // 0–25
+      const cNum = dec
+        ? (pNum - kNum + 26) % 26
+        : (pNum + kNum) % 26;
+      const cipher = String.fromCharCode(cNum + 65);
+      steps.push({ charIdx: i, plain: c, kch, pNum, kNum, cNum, cipher, dec, ki: ki % k.length });
+      ki++;
+    } else {
+      steps.push({ charIdx: i, plain: c, space: true });
+    }
+  }
+  return steps;
+}
+
+function vigenere(text, key, decrypt) {
+  const k = key.toUpperCase().replace(/[^A-Z]/g,'');
+  if (!k.length) return text.toUpperCase();
+  let res = '', ki = 0;
+  for (const c of text.toUpperCase()) {
+    if (/[A-Z]/.test(c)) {
+      const sh = k.charCodeAt(ki % k.length) - 65;
+      res += decrypt
+        ? String.fromCharCode((c.charCodeAt(0) - 65 - sh + 26) % 26 + 65)
+        : String.fromCharCode((c.charCodeAt(0) - 65 + sh) % 26 + 65);
+      ki++;
+    } else { res += c; }
+  }
+  return res;
+}
+
+function vSetMode(m) {
+  vMode = m;
+  document.getElementById('v-enc-btn').className = 'mode-btn' + (m==='enc' ? ' active' : '');
+  document.getElementById('v-dec-btn').className = 'mode-btn' + (m==='dec' ? ' decrypt-active' : '');
+  vUpdate();
+}
+
+function vUpdate() {
+  const key  = document.getElementById('v-key').value.replace(/[^a-zA-Z]/g,'') || 'A';
+  const text = document.getElementById('v-input').value;
+  const dec  = vMode === 'dec';
+  document.getElementById('v-out-label').textContent = dec ? 'PLAINTEXT OUTPUT' : 'CIPHERTEXT OUTPUT';
+  const out = vigenere(text, key, dec);
+  const el = document.getElementById('v-output');
+  el.textContent = out;
+  el.className = 'output-display' + (dec ? ' decrypting' : '');
+
+  // Stop any running animation and rebuild
+  vStopAnim();
+  vSteps = buildSteps(text, key, dec);
+  vCurStep = -1;
+  renderStrips(vSteps, -1);
+  renderFullTableau(key);
+  updateStepCounter();
+}
+
+/* ── STRIP RENDERER ── */
+function renderStrips(steps, cur) {
+  const pStrip = document.getElementById('v-strip-plain');
+  const kStrip = document.getElementById('v-strip-key');
+  const cStrip = document.getElementById('v-strip-cipher');
+  pStrip.innerHTML = ''; kStrip.innerHTML = ''; cStrip.innerHTML = '';
+
+  // Count only alpha steps for progress
+  const alphaSteps = steps.filter(s => !s.space);
+
+  steps.forEach((s, idx) => {
+    // Determine state for this index
+    const alphaIdx = alphaSteps.indexOf(s);
+    const curAlpha = cur >= 0 && !steps[cur].space ? alphaSteps.indexOf(steps[cur]) : cur;
+
+    if (s.space) {
+      [pStrip, kStrip, cStrip].forEach(strip => {
+        const d = document.createElement('div');
+        d.className = 'sc space'; d.textContent = '·';
+        strip.appendChild(d);
+      });
+      return;
+    }
+
+    let pClass = 'sc pending', kClass = 'sc pending', cClass = 'sc pending';
+    if (alphaIdx < curAlpha) {
+      pClass = 'sc done-plain'; kClass = 'sc done-key'; cClass = 'sc done-cipher';
+    } else if (alphaIdx === curAlpha && cur >= 0) {
+      pClass = 'sc active-plain'; kClass = 'sc active-key'; cClass = 'sc active-cipher';
+    }
+
+    const pd = document.createElement('div'); pd.className = pClass; pd.textContent = s.plain;
+    const kd = document.createElement('div'); kd.className = kClass; kd.textContent = s.kch;
+    const cd = document.createElement('div'); cd.className = cClass; cd.textContent = alphaIdx <= curAlpha && cur >= 0 ? s.cipher : '?';
+    pStrip.appendChild(pd); kStrip.appendChild(kd); cStrip.appendChild(cd);
+  });
+}
+
+/* ── DETAIL PANEL ── */
+function renderDetail(step) {
+  if (!step || step.space) {
+    document.getElementById('dp-plain').textContent = '·';
+    document.getElementById('dp-key').textContent = '—';
+    document.getElementById('dp-cipher').textContent = '·';
+    document.getElementById('dp-plain-num').textContent = 'space / skip';
+    document.getElementById('dp-key-num').textContent = 'key not consumed';
+    document.getElementById('dp-cipher-num').textContent = 'copied as-is';
+    document.getElementById('dp-formula').textContent = 'Non-alpha characters pass through unchanged.';
+    document.getElementById('dp-explain').textContent = 'Spaces and punctuation are not encrypted — the key index does not advance.';
+    return;
+  }
+  const dec = step.dec;
+  document.getElementById('dp-plain').textContent = step.plain;
+  document.getElementById('dp-key').textContent   = step.kch;
+  document.getElementById('dp-cipher').textContent = step.cipher;
+  document.getElementById('dp-plain-num').textContent = `'${step.plain}' = position ${step.pNum} (A=0)`;
+  document.getElementById('dp-key-num').textContent   = `'${step.kch}' = shift ${step.kNum}`;
+  document.getElementById('dp-cipher-num').textContent = `'${step.cipher}' = position ${step.cNum}`;
+
+  const op = dec ? '−' : '+';
+  const formula = dec
+    ? `(${step.pNum} − ${step.kNum} + 26) mod 26 = ${step.cNum}  →  '${step.cipher}'`
+    : `(${step.pNum} + ${step.kNum}) mod 26 = ${step.cNum}  →  '${step.cipher}'`;
+  document.getElementById('dp-formula').textContent = formula;
+
+  const explain = dec
+    ? `Decrypt: take '${step.plain}' (pos ${step.pNum}), subtract key char '${step.kch}' (shift ${step.kNum}), add 26 to stay positive, then mod 26 = ${step.cNum} = '${step.cipher}'.`
+    : `Encrypt: take '${step.plain}' (pos ${step.pNum}), add key char '${step.kch}' (shift ${step.kNum}), wrap around alphabet with mod 26 = ${step.cNum} = '${step.cipher}'.`;
+  document.getElementById('dp-explain').textContent = explain;
+}
+
+/* ── PROGRESS BAR ── */
+function updateProgress() {
+  const alphaSteps = vSteps.filter(s => !s.space);
+  const total = alphaSteps.length;
+  if (!total) return;
+  const curAlpha = vCurStep >= 0 && vSteps[vCurStep] ? alphaSteps.indexOf(vSteps[vCurStep]) : -1;
+  const pct = total > 0 ? Math.round(((curAlpha + 1) / total) * 100) : 0;
+  document.getElementById('v-prog').style.width = Math.max(0, pct) + '%';
+}
+
+function updateStepCounter() {
+  const alphaSteps = vSteps.filter(s => !s.space);
+  const total = alphaSteps.length;
+  const curAlpha = vCurStep >= 0 && vSteps[vCurStep] ? alphaSteps.indexOf(vSteps[vCurStep]) + 1 : 0;
+  document.getElementById('v-step-counter').textContent = `STEP ${curAlpha} / ${total}`;
+}
+
+/* ── TABLEAU with crosshair ── */
+function renderFullTableau(key, highlightPlain, highlightKey) {
+  const k = (key || 'KEY').toUpperCase().replace(/[^A-Z]/g,'') || 'KEY';
+  const tbl = document.getElementById('v-tableau');
+  const allKeyChars = [...new Set(k.split(''))];
+
+  let html = '<thead><tr><th>KEY \\ PLAIN</th>';
+  for (let i = 0; i < 26; i++) {
+    const ch = String.fromCharCode(65 + i);
+    const isColHi = highlightPlain === ch;
+    html += `<th${isColHi ? ' style="background:rgba(0,80,40,0.4);color:var(--text)"' : ''}>${ch}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+
+  allKeyChars.forEach(kc => {
+    const sh = kc.charCodeAt(0) - 65;
+    const isRowHi = highlightKey === kc;
+    html += `<tr>`;
+    html += `<td class="key-row-header"${isRowHi ? ' style="background:#1a0f00;color:var(--amber);box-shadow:inset 2px 0 0 var(--amber)"' : ''}>${kc}</td>`;
+    for (let i = 0; i < 26; i++) {
+      const ch = String.fromCharCode(65 + i);
+      const cipher = String.fromCharCode((i + sh) % 26 + 65);
+      const isCross = highlightPlain === ch && highlightKey === kc;
+      const isCol = highlightPlain === ch && !isCross;
+      const isRow = isRowHi && !isCross;
+      let cls = '';
+      if (isCross) cls = ' class="crosshair"';
+      else if (isCol) cls = ' style="background:rgba(0,60,30,0.25);color:var(--text2)"';
+      html += `<td${cls}>${cipher}</td>`;
+    }
+    html += '</tr>';
+  });
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+/* ── ANIMATION CONTROLS ── */
+function vStepNext() {
+  if (vSteps.length === 0) return;
+  vCurStep = Math.min(vCurStep + 1, vSteps.length - 1);
+  applyStep(vCurStep);
+}
+function vStepPrev() {
+  if (vSteps.length === 0) return;
+  vCurStep = Math.max(vCurStep - 1, 0);
+  applyStep(vCurStep);
+}
+function applyStep(idx) {
+  const step = vSteps[idx];
+  renderStrips(vSteps, idx);
+  renderDetail(step);
+  updateProgress();
+  updateStepCounter();
+
+  // Update tableau crosshair (skip spaces)
+  const key = document.getElementById('v-key').value.replace(/[^a-zA-Z]/g,'') || 'A';
+  if (step && !step.space) {
+    renderFullTableau(key, step.plain, step.kch);
+    document.getElementById('v-tableau-hint').textContent = `CROSSHAIR: '${step.plain}' + KEY '${step.kch}' = '${step.cipher}'`;
+  } else {
+    renderFullTableau(key);
+    document.getElementById('v-tableau-hint').textContent = 'PLAY ANIMATION TO SEE LIVE CROSSHAIR';
+  }
+
+  // If reached end, stop
+  if (idx >= vSteps.length - 1 && vIsPlaying) vStopAnim();
+}
+
+function vPlayPause() {
+  if (vIsPlaying) { vStopAnim(); return; }
+  // If at end, restart
+  if (vCurStep >= vSteps.length - 1) { vCurStep = -1; }
+  vIsPlaying = true;
+  const btn = document.getElementById('v-play');
+  btn.textContent = '⏸ PAUSE'; btn.className = 'anim-btn playing';
+  vTimer = setInterval(() => {
+    vCurStep++;
+    if (vCurStep >= vSteps.length) { vStopAnim(); return; }
+    applyStep(vCurStep);
+  }, vSpeed);
+}
+
+function vStopAnim() {
+  clearInterval(vTimer); vTimer = null; vIsPlaying = false;
+  const btn = document.getElementById('v-play');
+  btn.textContent = '▶ PLAY'; btn.className = 'anim-btn primary';
+}
+
+function setSpeed(ms, el) {
+  vSpeed = ms;
+  document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  if (vIsPlaying) { vStopAnim(); vPlayPause(); }
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) =>
+    b.classList.toggle('active', (i===0&&t==='caesar')||(i===1&&t==='vigenere')));
+  document.querySelectorAll('.panel').forEach((p,i) =>
+    p.classList.toggle('active', (i===0&&t==='caesar')||(i===1&&t==='vigenere')));
+}
+
+function copyOut(id, btnId) {
+  const text = document.getElementById(id).textContent.replace('█','');
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById(btnId);
+    btn.textContent = 'COPIED';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent='COPY'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+/* ── INIT ── */
+cUpdate();
+vUpdate();
+</script>
+</body>
+</html>
